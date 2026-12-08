@@ -25,14 +25,27 @@ function json(body: unknown, status: number) {
   })
 }
 
-function isAllowedOrigin(origin: string | null): boolean {
-  const allowed = process.env.NEXT_PUBLIC_APP_URL
-  if (!origin || !allowed) return false
+function toOrigin(value: string): string | null {
   try {
-    return new URL(origin).origin === new URL(allowed).origin
+    return new URL(value.trim()).origin
   } catch {
-    return false
+    return null
   }
+}
+
+// NEXT_PUBLIC_APP_URL accepts a comma-separated list, e.g.
+// "https://btseg.com.br,https://www.btseg.com.br"
+const allowedOrigins = new Set(
+  (process.env.NEXT_PUBLIC_APP_URL ?? '')
+    .split(',')
+    .map(toOrigin)
+    .filter((o): o is string => o !== null)
+)
+
+function isAllowedOrigin(origin: string | null): boolean {
+  if (!origin) return false
+  const normalized = toOrigin(origin)
+  return normalized !== null && allowedOrigins.has(normalized)
 }
 
 export function middleware(request: NextRequest) {
