@@ -35,6 +35,16 @@ const formSchema = z.object({
   }),
 })
 
+function getErrorMessage(status: number, message?: string): string {
+  if (status === 429) {
+    return "Muitas tentativas de envio. Por favor, aguarde alguns minutos e tente novamente."
+  }
+  if (status === 403) {
+    return "Não foi possível validar a origem da requisição. Recarregue a página e tente novamente."
+  }
+  return message || "Erro ao enviar mensagem. Por favor, tente novamente mais tarde."
+}
+
 export function ContactForm() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [showSuccessModal, setShowSuccessModal] = useState(false)
@@ -91,15 +101,17 @@ export function ContactForm() {
         body: JSON.stringify(values),
       })
 
-      const data = await response.json()
+      // Respostas do middleware (403/429) ou do Vercel Firewall podem não ser JSON
+      // nem ter o campo `type`, então só consideramos sucesso o que for explícito.
+      const data = await response.json().catch(() => null)
 
-      if (data.type === "error") {
-        setErrorMessage(data.message)
-        setShowErrorModal(true)
-      } else {
+      if (response.ok && data?.type === "success") {
         setLastEmailSent(Date.now())
         setShowSuccessModal(true)
         form.reset()
+      } else {
+        setErrorMessage(getErrorMessage(response.status, data?.message))
+        setShowErrorModal(true)
       }
     } catch (error) {
       setErrorMessage("Erro ao enviar mensagem. Por favor, tente novamente mais tarde.")
