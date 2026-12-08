@@ -4,13 +4,29 @@ import { z } from "zod";
 
 // Schema de validação
 const emailSchema = z.object({
-  name: z.string().min(2).max(100),
+  name: z.string().trim().min(2).max(100),
   company: z.string().min(2).max(100),
   email: z.string().email(),
   phone: z.string().min(10).max(20),
-  service: z.string().min(2).max(100),
+  service: z.enum([
+    "Segurança do Trabalho",
+    "Medicina Ocupacional",
+    "Documentação Legal",
+    "Treinamentos",
+    "Consultoria Empresarial",
+    "Outros Serviços",
+  ]),
   message: z.string().min(10).max(1000),
 });
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
 // Lista de palavras proibidas para prevenir spam
 const spamKeywords = [
@@ -63,6 +79,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const safe = {
+      name: escapeHtml(data.name),
+      company: escapeHtml(data.company),
+      email: escapeHtml(data.email),
+      phone: escapeHtml(data.phone),
+      service: escapeHtml(data.service),
+      message: escapeHtml(data.message).replace(/\r?\n/g, "<br>"),
+    };
+
     // Configura o transporter
     const transporter = nodemailer.createTransport({
       host: process.env.SMTP_HOST,
@@ -78,16 +103,16 @@ export async function POST(request: NextRequest) {
     const mail = await transporter.sendMail({
       from: process.env.SMTP_USER,
       to: process.env.CONTACT_EMAIL,
-      subject: `Novo contato de ${data.name}`,
+      subject: `Novo contato de ${data.name.replace(/[\r\n]+/g, " ")}`,
       html: `
         <h2>Novo contato recebido</h2>
-        <p><strong>Nome:</strong> ${data.name}</p>
-        <p><strong>Empresa:</strong> ${data.company}</p>
-        <p><strong>Email:</strong> ${data.email}</p>
-        <p><strong>Telefone:</strong> ${data.phone}</p>
-        <p><strong>Serviço de Interesse:</strong> ${data.service}</p>
+        <p><strong>Nome:</strong> ${safe.name}</p>
+        <p><strong>Empresa:</strong> ${safe.company}</p>
+        <p><strong>Email:</strong> ${safe.email}</p>
+        <p><strong>Telefone:</strong> ${safe.phone}</p>
+        <p><strong>Serviço de Interesse:</strong> ${safe.service}</p>
         <p><strong>Mensagem:</strong></p>
-        <p>${data.message}</p>
+        <p>${safe.message}</p>
       `,
     });
 
