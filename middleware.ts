@@ -34,7 +34,7 @@ function toOrigin(value: string): string | null {
 }
 
 // NEXT_PUBLIC_APP_URL accepts a comma-separated list, e.g.
-// "https://btseg.com.br,https://www.btseg.com.br"
+// "https://btseg.com,https://www.btseg.com"
 const allowedOrigins = new Set(
   (process.env.NEXT_PUBLIC_APP_URL ?? '')
     .split(',')
