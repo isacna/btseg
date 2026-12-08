@@ -29,9 +29,7 @@ const formSchema = z.object({
   phone: z.string().min(10, {
     message: "Por favor, insira um número de telefone válido.",
   }),
-  service: z.string({
-    required_error: "Por favor, selecione um serviço.",
-  }),
+  service: z.string().min(1, { message: "Por favor, selecione um serviço." }),
   message: z.string().min(10, {
     message: "A mensagem deve ter pelo menos 10 caracteres.",
   }),
